@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jira-mcp-v2
+  labels:
+    app: jira-mcp-v2
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: jira-mcp-v2
+  template:
+    metadata:
+      labels:
+        app: jira-mcp-v2
+    spec:
+      containers:
+        - name: jira-mcp-v2
+          image: jira-mcp-v2:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: JIRA_MCP_ENVIRONMENT
+              value: prod
+            - name: JIRA_MCP_REDIS__URL
+              valueFrom:
+                secretKeyRef:
+                  name: jira-mcp-secrets
+                  key: redis-url
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            exec:
+              command: ["python", "-c", "import app.mcp.server"]
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+

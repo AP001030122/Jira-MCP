@@ -1,0 +1,2 @@
+"""JIRA MCP server package."""
+

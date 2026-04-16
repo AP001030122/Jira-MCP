@@ -1,0 +1,2 @@
+"""Shared internal models."""
+

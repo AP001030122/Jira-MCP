@@ -1,0 +1,133 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+
+from app.models.common import MCPAction, RequestContext
+
+
+class AuthorizationError(Exception):
+    pass
+
+
+class RBACPolicy:
+    def __init__(self, role_matrix: Mapping[str, set[MCPAction]] | None = None) -> None:
+        self._role_matrix = role_matrix or {
+            "jira_reader": {
+                MCPAction.SEARCH_ISSUES,
+                MCPAction.SEARCH_ISSUES_WITH_FIELDS,
+                MCPAction.COUNT_ISSUES,
+                MCPAction.GET_RECENT_ISSUES,
+                MCPAction.GET_ISSUE,
+                MCPAction.GET_ISSUE_BY_KEY,
+                MCPAction.GET_ISSUE_DETAILS_EXPANDED,
+                MCPAction.GET_ISSUE_CHANGELOG,
+                MCPAction.GET_ISSUE_COMMENTS,
+                MCPAction.GET_PROJECT_METADATA,
+                MCPAction.GET_PROJECT,
+                MCPAction.LIST_PROJECTS,
+                MCPAction.GET_PROJECT_COMPONENTS,
+                MCPAction.GET_PROJECT_VERSIONS,
+                MCPAction.GET_PROJECT_ROLES,
+                MCPAction.GET_USER,
+                MCPAction.SEARCH_USERS,
+                MCPAction.GET_MY_PERMISSIONS,
+                MCPAction.GET_ISSUE_PERMISSIONS,
+                MCPAction.GET_AVAILABLE_TRANSITIONS,
+                MCPAction.VALIDATE_TRANSITION,
+                MCPAction.GET_ATTACHMENTS,
+                MCPAction.GET_ISSUE_HIERARCHY,
+                MCPAction.GET_EPIC_ISSUES,
+                MCPAction.GET_SUBTASKS,
+                MCPAction.GET_LINKED_ISSUES,
+                MCPAction.GET_ISSUE_STATISTICS,
+                MCPAction.GET_WORKLOG,
+                MCPAction.GENERATE_JQL,
+                MCPAction.OPTIMIZE_JQL,
+                MCPAction.DETECT_BLOCKERS,
+                MCPAction.FIND_STALE_ISSUES,
+                MCPAction.FIND_HIGH_RISK_ISSUES,
+                MCPAction.BUILD_ISSUE_CONTEXT,
+                MCPAction.BUILD_PROJECT_CONTEXT,
+                MCPAction.SUMMARIZE_ISSUE,
+                MCPAction.ANALYZE_ISSUE_DEPENDENCIES,
+                MCPAction.IMPACT_ANALYSIS,
+                MCPAction.AUDIT_LOG_QUERY,
+                MCPAction.GET_TOOL_USAGE_METRICS,
+                MCPAction.GET_AGENT_ACTIVITY,
+                MCPAction.VALIDATE_ACTION_COMPLIANCE,
+                MCPAction.SIMULATE_ACTION,
+                MCPAction.RATE_LIMIT_STATUS,
+            },
+            "jira_writer": {
+                *{
+                    MCPAction.SEARCH_ISSUES,
+                    MCPAction.SEARCH_ISSUES_WITH_FIELDS,
+                    MCPAction.COUNT_ISSUES,
+                    MCPAction.GET_RECENT_ISSUES,
+                    MCPAction.GET_ISSUE,
+                    MCPAction.GET_ISSUE_BY_KEY,
+                    MCPAction.GET_ISSUE_DETAILS_EXPANDED,
+                    MCPAction.GET_ISSUE_CHANGELOG,
+                    MCPAction.GET_ISSUE_COMMENTS,
+                    MCPAction.CREATE_ISSUE,
+                    MCPAction.BULK_CREATE_ISSUES,
+                    MCPAction.UPDATE_ISSUE,
+                    MCPAction.TRANSITION_ISSUE,
+                    MCPAction.GET_AVAILABLE_TRANSITIONS,
+                    MCPAction.VALIDATE_TRANSITION,
+                    MCPAction.ADD_COMMENT,
+                    MCPAction.UPDATE_COMMENT,
+                    MCPAction.DELETE_COMMENT,
+                    MCPAction.ADD_ATTACHMENT,
+                    MCPAction.GET_ATTACHMENTS,
+                    MCPAction.DELETE_ATTACHMENT,
+                    MCPAction.BULK_UPDATE,
+                    MCPAction.GET_PROJECT_METADATA,
+                    MCPAction.GET_PROJECT,
+                    MCPAction.LIST_PROJECTS,
+                    MCPAction.GET_PROJECT_COMPONENTS,
+                    MCPAction.GET_PROJECT_VERSIONS,
+                    MCPAction.GET_PROJECT_ROLES,
+                    MCPAction.GET_USER,
+                    MCPAction.SEARCH_USERS,
+                    MCPAction.GET_MY_PERMISSIONS,
+                    MCPAction.GET_ISSUE_PERMISSIONS,
+                    MCPAction.GET_ISSUE_HIERARCHY,
+                    MCPAction.GET_EPIC_ISSUES,
+                    MCPAction.GET_SUBTASKS,
+                    MCPAction.GET_LINKED_ISSUES,
+                    MCPAction.LINK_ISSUES,
+                    MCPAction.ASSIGN_ISSUE,
+                    MCPAction.SET_PRIORITY,
+                    MCPAction.SET_DUE_DATE,
+                    MCPAction.ADD_LABEL,
+                    MCPAction.REMOVE_LABEL,
+                    MCPAction.GET_ISSUE_STATISTICS,
+                    MCPAction.GET_WORKLOG,
+                    MCPAction.GENERATE_JQL,
+                    MCPAction.OPTIMIZE_JQL,
+                    MCPAction.DETECT_BLOCKERS,
+                    MCPAction.FIND_STALE_ISSUES,
+                    MCPAction.FIND_HIGH_RISK_ISSUES,
+                    MCPAction.BUILD_ISSUE_CONTEXT,
+                    MCPAction.BUILD_PROJECT_CONTEXT,
+                    MCPAction.SUMMARIZE_ISSUE,
+                    MCPAction.ANALYZE_ISSUE_DEPENDENCIES,
+                    MCPAction.IMPACT_ANALYSIS,
+                    MCPAction.AUDIT_LOG_QUERY,
+                    MCPAction.GET_TOOL_USAGE_METRICS,
+                    MCPAction.GET_AGENT_ACTIVITY,
+                    MCPAction.VALIDATE_ACTION_COMPLIANCE,
+                    MCPAction.SIMULATE_ACTION,
+                    MCPAction.RATE_LIMIT_STATUS,
+                },
+            },
+            "jira_admin": set(MCPAction),
+        }
+
+    def authorize(self, context: RequestContext, action: MCPAction) -> None:
+        granted: set[MCPAction] = set()
+        for role in context.actor_roles:
+            granted |= self._role_matrix.get(role, set())
+        if action not in granted:
+            raise AuthorizationError(f"Actor {context.actor_id} is not allowed to execute {action.value}")
